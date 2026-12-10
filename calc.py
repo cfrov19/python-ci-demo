@@ -5,7 +5,7 @@ def grade(score):
     limits = [(91, "A"), (81, "B"), (71, "C"), (61, "D"), (51, "E")]
 
     for limit, letter in limits:
-        if score >= limit:
+        if score > limit:
             return letter
 
     return "F"
