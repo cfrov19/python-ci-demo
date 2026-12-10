@@ -1,11 +1,11 @@
-name: Python CI Demo
+name: Python CI/CD Demo
 
 on:
   push:
     branches: [main]
 
 jobs:
-  test:
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -15,4 +15,42 @@ jobs:
           cache: 'pip'
       - run: pip install -r requirements.txt
       - run: flake8 calc.py test_calc.py
-      - run: pytest
+
+  test:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - run: pytest --junitxml=report.xml
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: test-report
+          path: report.xml
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: mkdir dist && cp calc.py dist/
+      - uses: actions/upload-artifact@v6
+        with:
+          name: app
+          path: dist/
+          retention-days: 7
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: app
+          path: dist
+      - run: cd dist && python -c "from calc import grade; print(grade(85))"
